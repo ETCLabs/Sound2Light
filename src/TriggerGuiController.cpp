@@ -39,6 +39,7 @@ void TriggerGuiController::resetParameters()
 	m_trigger->resetParameters();
 	emit parameterChanged();
 	emit oscLabelTextChanged();
+	emit muteChanged();
 }
 
 qreal TriggerGuiController::getMidFreqNormalized() const

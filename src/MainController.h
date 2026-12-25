@@ -251,6 +251,7 @@ public slots:
     bool getBPMActive() { return m_bpmActive; }
     bool getBPMManual() { return m_bpmTap.hasBpm() && !m_autoBpm; }
     // enable or disables bpm detection
+    // - only to be used internally, detection is active if Auto BPM or the waveform is enabled
     void setBPMActive(bool value);
 
     bool getAutoBpm() const { return m_autoBpm; }

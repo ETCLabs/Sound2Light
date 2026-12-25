@@ -214,12 +214,13 @@ void MainController::initAudioInput()
 	}
 
 	// start FFT update timer:
-	connect(&m_fftUpdateTimer, SIGNAL(timeout()), this, SLOT(updateFFT()));
+	// (this method is called again on retry, so make sure to connect only once)
+	connect(&m_fftUpdateTimer, SIGNAL(timeout()), this, SLOT(updateFFT()), Qt::UniqueConnection);
 	m_fftUpdateTimer.start(1000.0 / FFT_UPDATE_RATE);
 
     // set up the BPM timer and start it
-    connect(&m_bpmUpdatetimer, SIGNAL(timeout()), this, SLOT(updateBPM()));
-    setBPMActive(m_bpmActive);
+    connect(&m_bpmUpdatetimer, SIGNAL(timeout()), this, SLOT(updateBPM()), Qt::UniqueConnection);
+    setBPMActive(m_autoBpm || m_waveformVisible);
 }
 
 void MainController::triggerBeat()
@@ -323,7 +324,6 @@ void MainController::setBPMActive(bool value) {
     emit bpmActiveChanged();
     emit waveformVisibleChanged(); // because wavformvisible is only true if bpm is active
     emit presetChanged();
-    m_osc.sendMessage("/s2l/out/bpm/enabled", (value ? "1" : "0"), true);
 }
 
 void MainController::setAutoBpm(bool value) {
@@ -331,13 +331,10 @@ void MainController::setAutoBpm(bool value) {
     m_autoBpm = value;
     qDebug() << m_autoBpm;
     m_bpm.setTransmitBpm(m_autoBpm);
-    if (m_autoBpm && !m_bpmActive) {
-        setBPMActive(true);
-    } else if (!m_autoBpm && !m_waveformVisible && m_bpmActive) {
-        setBPMActive(false);
-    }
+    setBPMActive(m_autoBpm || m_waveformVisible);
     emit autoBpmChanged();
     emit presetChanged();
+    m_osc.sendMessage("/s2l/out/bpm/enabled", (value ? "1" : "0"), true);
 }
 
 // sets the minium bpm of the range
@@ -353,11 +350,7 @@ void MainController::setMinBPM(int value) {
 void MainController::setWaveformVisible(bool value) {
     bool changed = (value != m_waveformVisible);
     m_waveformVisible = value;
-    if (m_waveformVisible && !m_bpmActive) {
-        setBPMActive(true);
-    } else if (!m_autoBpm && !m_waveformVisible && m_bpmActive) {
-        setBPMActive(false);
-    }
+    setBPMActive(m_autoBpm || m_waveformVisible);
     emit waveformVisibleChanged();
     if (changed) emit presetChanged();
 }
@@ -496,7 +489,7 @@ void MainController::loadPreset(const QString &constFileName, bool createIfNotEx
 	setAgcEnabled(settings.value("agcEnabled").toBool());
 	setConsoleType(settings.value("consoleType").toString());
     setLowSoloMode(settings.value("lowSoloMode").toBool());
-    setBPMActive(settings.value("bpm/Active", false).toBool());
+    // (this also activates or deactivates the bpm detection)
     setAutoBpm(settings.value("autoBpm", false).toBool());
     setWaveformVisible(settings.value("waveformVisible", true).toBool());
 
@@ -673,6 +666,9 @@ void MainController::resetPreset()
 	setDecibelConversion(false);
     setLowSoloMode(false);
     setBPMActive(false);
+    setAutoBpm(false);
+    m_bpmOSC.setBPMMute(false);
+    m_bpmTap.reset();
     setMinBPM(75);
     setBPMOscCommands(QStringList());
     setWaveformVisible(true);
@@ -680,6 +676,7 @@ void MainController::resetPreset()
     emit bpmActiveChanged();
     emit bpmRangeChanged();
     emit waveformVisibleChanged();
+    emit bpmMuteChanged();
 
 	// reset values in all TriggerGuiControllers:
 	m_bassController->resetParameters();

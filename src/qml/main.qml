@@ -47,9 +47,9 @@ ApplicationWindow {
 
     Action {
         id: bpmToggleAction
-        text: controller.getBPMActive() ? "Disable BPM" : "Enable BPM"
+        text: controller.autoBpm ? "Disable BPM" : "Enable BPM"
         shortcut: "Escape"
-        onTriggered: controller.setBPMActive(!controller.getBPMActive())
+        onTriggered: controller.autoBpm = !controller.autoBpm
     }
 
     DarkBlueStripedBackground {}

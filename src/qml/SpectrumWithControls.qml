@@ -158,7 +158,7 @@ Row {
                     font.pointSize: 10
                     Component.onCompleted: updateText()
                     function updateText() {
-                        text =  "Rx: " + (controller.getUseTcp() ? controller.getOscTcpPort() : controller.getOscUdpTxPort())
+                        text =  "Rx: " + (controller.getUseTcp() ? controller.getOscTcpPort() : controller.getOscUdpRxPort())
                     }
                     Connections {
                         target: controller
