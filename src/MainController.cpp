@@ -737,9 +737,14 @@ void MainController::openDialog(const QString &qmlDialogFile, QString propertyNa
 		// dialog is open
 		QObject* dialog = m_dialogs[qmlDialogFile];
 		if (dialog && dialog->property("visible").toBool()) {
+			if (propertyName.isEmpty() || dialog->property(propertyName.toLatin1()) == propertyValue) {
+				dialog->setProperty("visible", false);
+				dialog->setProperty("visible", true);
+				return;
+			}
+			// the open dialog belongs to something else (i.e. another trigger), replace it:
 			dialog->setProperty("visible", false);
-			dialog->setProperty("visible", true);
-			return;
+			dialogIsClosed(dialog);
 		}
 	}
 	// create new dialog from QML file:
