@@ -63,6 +63,8 @@ public:
     float getBpm() const { return m_bpm; } // Get the current bpm
     void setBpm(float value) { m_bpm = value; m_oscController->transmitBPM(m_bpm);} // Set the bpm (if a user enters a value by keypad)
 
+    void restoreBpm(float value) { m_bpm = value; } // Set the bpm without transmitting it (e.g. from a preset)
+
     void setMinBPM(int value); // Sets the minimum bpm of the range
 
     int getMinBPM() { return m_minBPM; } // Returns the minium bpm of the range

@@ -301,6 +301,12 @@ QList<QString> MainController::getWaveColors()
 }
 
 void MainController::setOscEnabled(bool value) {
+	if (!value) {
+		// switch off everything that is still on, this is not possible anymore after disabling:
+		for (int i=0; i<m_triggerContainer.size(); ++i) {
+			m_triggerContainer[i]->getTriggerFilter().releaseOutput();
+		}
+	}
 	m_osc.setEnabled(value); emit settingsChanged();
 	m_osc.sendMessage(QString("/s2l/out/enabled=").append(value ? "1" : "0"), true);
 }
@@ -499,10 +505,15 @@ void MainController::loadPreset(const QString &constFileName, bool createIfNotEx
     // Restore the settings in the BPMOscController
     m_bpmOSC.restore(settings);
 
-    // Restore the manual BPM
-    m_bpmTap.setBpm(settings.value("bpm/tapvalue", 60).toInt());
-
+    // Restore the mute state before the manual BPM, because it decides if the BPM may be sent
     m_bpmOSC.setBPMMute(settings.value("bpm/mute", false).toBool());
+
+    // Restore the manual BPM
+    m_bpmTap.restoreBpm(settings.value("bpm/tapvalue", 60).toInt());
+    // only send it if the preset contains a manual BPM and uses it (transmitBPM checks the mute state)
+    if (settings.contains("bpm/tapvalue") && getBPMManual()) {
+        m_bpmOSC.transmitBPM(m_bpmTap.getBpm());
+    }
 
 
 	// this is now the loaded preset, update the preset name:
