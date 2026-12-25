@@ -1,15 +1,19 @@
 
 # Sound2Light Change Log
 
-### Version 0.0.4.0.0.0 - 4 November 2025
+### Unreleased changes on master
 
-- Upgraded to Qt 5 & C++ 17
+In the source since version 0.0.3.1.0.2. The version number was not increased.
 
-- General code cleanup and maintenance
+- Fixed the Eos Group number range, which now accepts 0.001 to 9999.999 (March 2019)
 
-- Added support for CMAKE
+- Fixed Hog 4 fader values, which now go up to 255 instead of 100 (August 2018)
 
-### Version 0.0.3.1.0.2 - 24 Mar 2018
+- Fixed the Preset List dialog opening behind the main window (August 2018)
+
+- Rewrote the documentation in Markdown
+
+### Version 0.0.3.1.0.2 - 24 Jul 2018
 
 - Reenabled maximize button
 
@@ -17,7 +21,7 @@
 
 - Replace "BPM Detection" checkbox with "Auto BPM"
 
-### Version 0.0.3.1.0.1 - 23 Mar 2018
+### Version 0.0.3.1.0.1 - 23 Jul 2018
 
 - Added Hog 4 OSC commands (Fader, Cue List, Scene and Macro)
 
