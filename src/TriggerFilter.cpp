@@ -32,6 +32,7 @@ TriggerFilter::TriggerFilter(OSCNetworkManager* osc, TriggerOscParameters& oscPa
 	, m_offDelay(0.0)
 	, m_maxHold(0.0)
 	, m_outputIsActive(false)
+	, m_pendingOffMessage()
 	, m_osc(osc)
 	, m_oscParameters(oscParameters)
 {
@@ -41,6 +42,19 @@ TriggerFilter::TriggerFilter(OSCNetworkManager* osc, TriggerOscParameters& oscPa
 	connect(&m_maxHoldTimer, SIGNAL(timeout()), this, SLOT(onMaxHoldEnd()));
 	m_offDelayTimer.setSingleShot(true);
 	connect(&m_offDelayTimer, SIGNAL(timeout()), this, SLOT(onOffDelayEnd()));
+}
+
+void TriggerFilter::setMute(bool mute)
+{
+	if (mute) releaseOutput();
+	m_mute = mute;
+}
+
+void TriggerFilter::releaseOutput()
+{
+	if (m_pendingOffMessage.isEmpty()) return;
+	m_osc->sendMessage(m_pendingOffMessage);
+	m_pendingOffMessage.clear();
 }
 
 void TriggerFilter::triggerOn()
@@ -76,14 +90,22 @@ void TriggerFilter::triggerOff()
 void TriggerFilter::sendOnSignal()
 {
 	QString message = m_oscParameters.getOnMessage();
-    if (!message.isEmpty() && !m_mute)	m_osc->sendMessage(message);
+	if (!message.isEmpty() && !m_mute) {
+		m_osc->sendMessage(message);
+		// remember the matching off message, the parameters may change until the trigger is released:
+		if (m_osc->getEnabled()) m_pendingOffMessage = m_oscParameters.getOffMessage();
+	}
 	emit onSignalSent();
 }
 
 void TriggerFilter::sendOffSignal()
 {
-	QString message = m_oscParameters.getOffMessage();
-    if (!message.isEmpty() && !m_mute) m_osc->sendMessage(message);
+	if (!m_pendingOffMessage.isEmpty()) {
+		releaseOutput();
+	} else {
+		QString message = m_oscParameters.getOffMessage();
+		if (!message.isEmpty() && !m_mute) m_osc->sendMessage(message);
+	}
 	emit offSignalSent();
 }
 

@@ -34,6 +34,7 @@
 #include <QDateTime>
 #include <QScreen>
 #include <QFileDialog>
+#include <QMessageBox>
 
 
 MainController::MainController(QQmlApplicationEngine* qmlEngine, QObject *parent)
@@ -214,12 +215,13 @@ void MainController::initAudioInput()
 	}
 
 	// start FFT update timer:
-	connect(&m_fftUpdateTimer, SIGNAL(timeout()), this, SLOT(updateFFT()));
+	// (this method is called again on retry, so make sure to connect only once)
+	connect(&m_fftUpdateTimer, SIGNAL(timeout()), this, SLOT(updateFFT()), Qt::UniqueConnection);
 	m_fftUpdateTimer.start(1000.0 / FFT_UPDATE_RATE);
 
     // set up the BPM timer and start it
-    connect(&m_bpmUpdatetimer, SIGNAL(timeout()), this, SLOT(updateBPM()));
-    setBPMActive(m_bpmActive);
+    connect(&m_bpmUpdatetimer, SIGNAL(timeout()), this, SLOT(updateBPM()), Qt::UniqueConnection);
+    setBPMActive(m_autoBpm || m_waveformVisible);
 }
 
 void MainController::triggerBeat()
@@ -301,6 +303,12 @@ QList<QString> MainController::getWaveColors()
 }
 
 void MainController::setOscEnabled(bool value) {
+	if (!value) {
+		// switch off everything that is still on, this is not possible anymore after disabling:
+		for (int i=0; i<m_triggerContainer.size(); ++i) {
+			m_triggerContainer[i]->getTriggerFilter().releaseOutput();
+		}
+	}
 	m_osc.setEnabled(value); emit settingsChanged();
 	m_osc.sendMessage(QString("/s2l/out/enabled=").append(value ? "1" : "0"), true);
 }
@@ -316,7 +324,7 @@ void MainController::setBPMActive(bool value) {
     }
     emit bpmActiveChanged();
     emit waveformVisibleChanged(); // because wavformvisible is only true if bpm is active
-    m_osc.sendMessage("/s2l/out/bpm/enabled", (value ? "1" : "0"), true);
+    emit presetChanged();
 }
 
 void MainController::setAutoBpm(bool value) {
@@ -324,30 +332,28 @@ void MainController::setAutoBpm(bool value) {
     m_autoBpm = value;
     qDebug() << m_autoBpm;
     m_bpm.setTransmitBpm(m_autoBpm);
-    if (m_autoBpm && !m_bpmActive) {
-        setBPMActive(true);
-    } else if (!m_autoBpm && !m_waveformVisible && m_bpmActive) {
-        setBPMActive(false);
-    }
+    setBPMActive(m_autoBpm || m_waveformVisible);
     emit autoBpmChanged();
+    emit presetChanged();
+    m_osc.sendMessage("/s2l/out/bpm/enabled", (value ? "1" : "0"), true);
 }
 
 // sets the minium bpm of the range
 void MainController::setMinBPM(int value) {
+    int oldMinBPM = m_bpm.getMinBPM();
     m_bpm.setMinBPM(value);
     m_bpmTap.setMinBPM(value);
     emit bpmRangeChanged();
+    if (m_bpm.getMinBPM() != oldMinBPM) emit presetChanged();
     m_osc.sendMessage("/s2l/out/bpm/range", QString::number(value), true);
 }
 
 void MainController::setWaveformVisible(bool value) {
+    bool changed = (value != m_waveformVisible);
     m_waveformVisible = value;
-    if (m_waveformVisible && !m_bpmActive) {
-        setBPMActive(true);
-    } else if (!m_autoBpm && !m_waveformVisible && m_bpmActive) {
-        setBPMActive(false);
-    }
+    setBPMActive(m_autoBpm || m_waveformVisible);
     emit waveformVisibleChanged();
+    if (changed) emit presetChanged();
 }
 
 void MainController::onExit()
@@ -484,7 +490,7 @@ void MainController::loadPreset(const QString &constFileName, bool createIfNotEx
 	setAgcEnabled(settings.value("agcEnabled").toBool());
 	setConsoleType(settings.value("consoleType").toString());
     setLowSoloMode(settings.value("lowSoloMode").toBool());
-    setBPMActive(settings.value("bpm/Active", false).toBool());
+    // (this also activates or deactivates the bpm detection)
     setAutoBpm(settings.value("autoBpm", false).toBool());
     setWaveformVisible(settings.value("waveformVisible", true).toBool());
 
@@ -499,10 +505,15 @@ void MainController::loadPreset(const QString &constFileName, bool createIfNotEx
     // Restore the settings in the BPMOscController
     m_bpmOSC.restore(settings);
 
-    // Restore the manual BPM
-    m_bpmTap.setBpm(settings.value("bpm/tapvalue", 60).toInt());
-
+    // Restore the mute state before the manual BPM, because it decides if the BPM may be sent
     m_bpmOSC.setBPMMute(settings.value("bpm/mute", false).toBool());
+
+    // Restore the manual BPM
+    m_bpmTap.restoreBpm(settings.value("bpm/tapvalue", 60).toInt());
+    // only send it if the preset contains a manual BPM and uses it (transmitBPM checks the mute state)
+    if (settings.contains("bpm/tapvalue") && getBPMManual()) {
+        m_bpmOSC.transmitBPM(m_bpmTap.getBpm());
+    }
 
 
 	// this is now the loaded preset, update the preset name:
@@ -545,9 +556,9 @@ void MainController::loadPreset(const QString &constFileName, bool createIfNotEx
     emit m_silenceController->muteChanged();
 }
 
-void MainController::savePresetAs(const QString &constFileName, bool isAutosave)
+bool MainController::savePresetAs(const QString &constFileName, bool isAutosave)
 {
-	if (constFileName.isEmpty()) return;
+	if (constFileName.isEmpty()) return false;
 	// prepare the filename:
 	QString fileName(constFileName);
 	// fileName returned from FileDialog starts with "file:///"
@@ -592,19 +603,27 @@ void MainController::savePresetAs(const QString &constFileName, bool isAutosave)
     // save bpm mute
     settings.setValue("bpm/mute", m_bpmOSC.getBPMMute());
 
+	// write the file now to check if this is successful:
+	settings.sync();
+	if (settings.status() != QSettings::NoError) {
+		qWarning() << "Preset could not be saved:" << fileName;
+		return false;
+	}
+
 	if (!isAutosave) {
 		// this is now the loaded preset, update the preset name:
 		m_currentPresetFilename = fileName; emit presetNameChanged();
 		m_presetChangedButNotSaved = false; emit presetChangedButNotSavedChanged();
 	}
+	return true;
 }
 
-void MainController::saveCurrentPreset()
+bool MainController::saveCurrentPreset()
 {
 	if (m_currentPresetFilename.isEmpty()) {
-		openSavePresetAsDialog();
+		return openSavePresetAsDialog();
 	} else {
-		savePresetAs(m_currentPresetFilename);
+		return savePresetAs(m_currentPresetFilename);
 	}
 }
 
@@ -648,6 +667,9 @@ void MainController::resetPreset()
 	setDecibelConversion(false);
     setLowSoloMode(false);
     setBPMActive(false);
+    setAutoBpm(false);
+    m_bpmOSC.setBPMMute(false);
+    m_bpmTap.reset();
     setMinBPM(75);
     setBPMOscCommands(QStringList());
     setWaveformVisible(true);
@@ -655,6 +677,7 @@ void MainController::resetPreset()
     emit bpmActiveChanged();
     emit bpmRangeChanged();
     emit waveformVisibleChanged();
+    emit bpmMuteChanged();
 
 	// reset values in all TriggerGuiControllers:
 	m_bassController->resetParameters();
@@ -722,12 +745,25 @@ void MainController::openDialog(const QString &qmlDialogFile, QString propertyNa
 	// create new dialog from QML file:
 	QQmlComponent* component = new QQmlComponent(m_qmlEngine, QUrl(qmlDialogFile));
 	QObject* dialog = component->beginCreate(m_qmlEngine->rootContext());
+	if (!dialog) {
+		// this happens i.e. if a QML module is missing in the installation:
+		showLoadingError(component->errorString());
+		delete component;
+		return;
+	}
 	if (!propertyName.isEmpty()) {
 		dialog->setProperty(propertyName.toLatin1(), propertyValue);
 	}
 	component->completeCreate();
 	QMetaObject::invokeMethod(dialog, "open");
 	m_dialogs[qmlDialogFile] = dialog;
+}
+
+void MainController::showLoadingError(const QString& details)
+{
+	qWarning() << "Could not load part of the user interface:" << details;
+	QMessageBox::critical(0, tr("Sound2Light"),
+						  tr("This window could not be loaded. The installation may be incomplete.") + "\n\n" + details);
 }
 
 void MainController::dialogIsClosed(QObject *dialog)
@@ -765,13 +801,13 @@ void MainController::enableOscLevelFeedback(bool value)
 	m_osc.sendMessage(QString("/s2l/out/level_feedback=").append(value ? "1" : "0"), true);
 }
 
-void MainController::openSavePresetAsDialog()
+bool MainController::openSavePresetAsDialog()
 {
 	// open QWidget based dialog and wait for result (blocking):
 	QString fileName = QFileDialog::getSaveFileName(0, tr("Save Preset As"),
 							   getPresetDirectory(),
 							   tr("Sound2Light Presets (*.s2l)"));
-	savePresetAs(fileName);
+	return savePresetAs(fileName);
 }
 
 void MainController::openLoadPresetDialog()

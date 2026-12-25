@@ -67,8 +67,14 @@ public slots:
 	// see TriggerGenerator.h for documentation
 
     bool getMute() const { return m_trigger->getMute(); }
-    void toggleMute() { m_trigger->toggleMute(); emit muteChanged(); }
-    void setMute(bool mute) { m_trigger->setMute(mute); emit muteChanged(); }
+    void toggleMute() { m_trigger->toggleMute(); emit muteChanged(); emit presetChanged(); }
+    void setMute(bool mute)
+    {
+        bool changed = (mute != m_trigger->getMute());
+        m_trigger->setMute(mute);
+        emit muteChanged();
+        if (changed) emit presetChanged();
+    }
 
 	int getMidFreq() const { return m_trigger->getMidFreq(); }
 	void setMidFreq(const int& value) { m_trigger->setMidFreq(value); emit parameterChanged(); emit presetChanged(); }

@@ -164,6 +164,8 @@ void OSCNetworkManager::setUseOsc_1_1(bool value)
 
 void OSCNetworkManager::reconnect()
 {
+	// discard incomplete data of the old connection:
+	m_incompleteStreamData.clear();
 	// disconnect from old IP address if connected:
 	if (m_tcpSocket.state() != QAbstractSocket::UnconnectedState) {
 		m_tcpSocket.abort();
@@ -197,6 +199,9 @@ QByteArray OSCNetworkManager::popPacketFromStreamData(QByteArray& data) const
 
 QByteArray OSCNetworkManager::popPacketLengthFramedPacketFromStreamData(QByteArray& tcpData) const
 {
+	// check if the length of the message is completely received:
+	if (tcpData.size() < int(sizeof(int32_t))) return QByteArray();
+
 	// the first 4 bytes are the length of the OSC message following as an int32:
 	int32_t messageLength = reinterpret_cast<int32_t*>(tcpData.data())[0];
 	// adjust the network byte order (?):
@@ -212,7 +217,7 @@ QByteArray OSCNetworkManager::popPacketLengthFramedPacketFromStreamData(QByteArr
 	}
 
 	// check if the message is completely received:
-	if (messageLength > tcpData.size()) {
+	if (messageLength > tcpData.size() - int(sizeof(messageLength))) {
 		// the message length is greater than the size of the data received
 		// so there is nothing to pop / return yet:
 		return QByteArray();
@@ -250,6 +255,11 @@ QByteArray OSCNetworkManager::popSlipFramedPacketFromStreamData(QByteArray& tcpD
 		}
 	}
 
+	// skip additional SLIP END characters, there is no message between them:
+	while (firstSlipEndPosition + 1 < tcpData.size() && tcpData[firstSlipEndPosition + 1] == SLIP_CHAR(SLIP_END)) {
+		++firstSlipEndPosition;
+	}
+
 	// find second SLIP END character:
 	int secondSlipEndPosition = -1;
 	for (int i=firstSlipEndPosition+1; i<tcpData.size(); ++i) {
@@ -274,10 +284,24 @@ QByteArray OSCNetworkManager::popSlipFramedPacketFromStreamData(QByteArray& tcpD
 	tcpData.remove(0, secondSlipEndPosition + 1);
 
 	// replace characters that have been escaped because of SLIP framing:
-	messageData.replace(SLIP_CHAR(SLIP_ESC) + SLIP_CHAR(SLIP_ESC_END), SLIP_CHAR(SLIP_END));
-	messageData.replace(SLIP_CHAR(SLIP_ESC) + SLIP_CHAR(SLIP_ESC_ESC), SLIP_CHAR(SLIP_ESC));
+	// (in a single pass, because a decoded character must not be decoded again)
+	QByteArray decodedData;
+	decodedData.reserve(messageData.size());
+	for (int i=0; i<messageData.size(); ++i) {
+		char character = messageData.at(i);
+		if (character == SLIP_CHAR(SLIP_ESC) && i + 1 < messageData.size()) {
+			if (messageData.at(i+1) == SLIP_CHAR(SLIP_ESC_END)) {
+				character = SLIP_CHAR(SLIP_END);
+				++i;
+			} else if (messageData.at(i+1) == SLIP_CHAR(SLIP_ESC_ESC)) {
+				// this is an escaped SLIP ESC, only skip the second character:
+				++i;
+			}
+		}
+		decodedData.append(character);
+	}
 
-	return messageData;
+	return decodedData;
 }
 
 void OSCNetworkManager::addToLog(QString text) const
@@ -299,6 +323,8 @@ void OSCNetworkManager::tryToConnectTCP()
 
 void OSCNetworkManager::onConnected()
 {
+	// a new connection starts with a new stream, discard incomplete data of the old one:
+	m_incompleteStreamData.clear();
 	emit isConnectedChanged();
 }
 
@@ -347,6 +373,7 @@ void OSCNetworkManager::readIncomingTcpStream()
 	// check if there is incomplete stream data left from last call:
 	if (!m_incompleteStreamData.isEmpty()) {
 		streamData = m_incompleteStreamData + streamData;
+		m_incompleteStreamData.clear();
 	}
 
 	// as long as there is stream data left:
@@ -385,6 +412,11 @@ void OSCNetworkManager::processIncomingRawData(QByteArray msgData)
 			// each message starts with the length of the message as int32
 			// this is the same as a TCP 1.0 packet, so the function for that can be used:
 			QByteArray message = popPacketLengthFramedPacketFromStreamData(msgData);
+			// an incomplete message is never removed from the data, stop here to prevent an endless loop:
+			if (message.isEmpty()) {
+				addToLog("[In] [Invalid] Incomplete OSC bundle");
+				break;
+			}
 			// process the message:
 			processIncomingRawMessage(message);
 		}

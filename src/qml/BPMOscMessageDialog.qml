@@ -54,6 +54,7 @@ Dialog {
                 width: parent.width
                 height: parent.height - 30
                 Component.onCompleted: updateConsoleType()
+                onStatusChanged: if (status === Loader.Error) controller.showLoadingError(source)
 
                 // sets the right component for this loader based on the chosen console type
                 // - called when Component is complete and when "visible" of dialog changes

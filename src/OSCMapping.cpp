@@ -63,13 +63,13 @@ void OSCMapping::handleMessage(OSCMessage msg)
 			}
 		}
     } else if (msg.pathStartsWith("/s2l/bpm/enabled/toggle")) {
-        // togle bpm recognition
+        // toggle Auto BPM
         if (msg.isTrue()) {
-            m_controller->setBPMActive(!m_controller->getBPMActive());
+            m_controller->setAutoBpm(!m_controller->getAutoBpm());
         }
     } else if (msg.pathStartsWith("/s2l/bpm/enabled")) {
-        // set bpm recognition on/of
-        m_controller->setBPMActive(msg.isTrue());
+        // set Auto BPM on/off
+        m_controller->setAutoBpm(msg.isTrue());
     } else if (msg.pathStartsWith("/s2l/bpm/range")) {
         // Sets the range for the bpm detection by the minimum (max is always 2* min)
         if (msg.arguments().size() == 1) {
@@ -83,19 +83,19 @@ void OSCMapping::handleMessage(OSCMessage msg)
             m_controller->triggerBeat();
         }
     } else if (msg.pathStartsWith("/s2l/bpm/mute")) {
-        m_controller->toggleBPMMute();
+        if (msg.isTrue()) m_controller->toggleBPMMute();
     } else if (msg.pathStartsWith("/s2l/bass/mute")) {
-        m_controller->m_bassController->toggleMute();
+        if (msg.isTrue()) m_controller->m_bassController->toggleMute();
     } else if (msg.pathStartsWith("/s2l/lo_mid/mute")) {
-        m_controller->m_loMidController->toggleMute();
+        if (msg.isTrue()) m_controller->m_loMidController->toggleMute();
     } else if (msg.pathStartsWith("/s2l/hi_mid/mute")) {
-        m_controller->m_hiMidController->toggleMute();
+        if (msg.isTrue()) m_controller->m_hiMidController->toggleMute();
     } else if (msg.pathStartsWith("/s2l/high/mute")) {
-        m_controller->m_highController->toggleMute();
+        if (msg.isTrue()) m_controller->m_highController->toggleMute();
     } else if (msg.pathStartsWith("/s2l/level/mute")) {
-        m_controller->m_envelopeController->toggleMute();
+        if (msg.isTrue()) m_controller->m_envelopeController->toggleMute();
     } else if (msg.pathStartsWith("/s2l/silence/mute")) {
-        m_controller->m_silenceController->toggleMute();
+        if (msg.isTrue()) m_controller->m_silenceController->toggleMute();
     }
 }
 
@@ -133,7 +133,7 @@ void OSCMapping::sendCurrentState()
 	m_controller->sendOscMessage("/s2l/out/active_preset", m_controller->getPresetName(), true);
 
     // BPM Enabled
-    bool bpmEnabled = m_controller->getBPMActive();
+    bool bpmEnabled = m_controller->getAutoBpm();
     m_controller->sendOscMessage("/s2l/out/bpm/enabled", (bpmEnabled ? "1" : "0"), true);
 
     // BPM Range

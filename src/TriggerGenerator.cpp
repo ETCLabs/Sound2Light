@@ -108,6 +108,7 @@ void TriggerGenerator::save(QSettings& settings) const
 void TriggerGenerator::restore(QSettings& settings)
 {
     m_mute = settings.value(m_name + "/mute", false).toBool();
+    m_filter.setMute(m_mute);
 	setThreshold(settings.value(m_name + "/threshold").toReal());
 	setMidFreq(settings.value(m_name + "/midFreq").toReal());
 	setWidth(settings.value(m_name + "/width").toReal());
@@ -120,6 +121,7 @@ void TriggerGenerator::resetParameters()
     setMidFreq(m_defaultMidFreq);
 	setWidth(0.1);
     m_mute = false;
+    m_filter.setMute(m_mute);
 	if (m_isBandpass) {
 		setThreshold(0.5);
 		// default Bandpass settings:

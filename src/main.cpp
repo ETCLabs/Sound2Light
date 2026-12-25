@@ -63,6 +63,11 @@ int main(int argc, char *argv[]) {
 
     controller->initBeforeQmlIsLoaded();
 	engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
+	if (engine.rootObjects().isEmpty()) {
+		splash.hide();
+		controller->showLoadingError("qrc:/qml/main.qml");
+		return 1;
+	}
     controller->initAfterQmlIsLoaded();
 
 	// ---------- Hide Splash Screen ---------

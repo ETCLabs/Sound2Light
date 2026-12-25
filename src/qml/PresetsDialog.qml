@@ -120,9 +120,9 @@ Dialog {
 					modality: Qt.ApplicationModal
 					onAccepted: {
 						// Save Button:
-						controller.saveCurrentPreset()
+						// only load another preset if the changes were really saved:
 						//controller.openDialog("qrc:/qml/LoadPresetDialog.qml")
-						controller.openLoadPresetDialog()
+						if (controller.saveCurrentPreset()) controller.openLoadPresetDialog()
 						unsavedChangesDialog.close()
                         root.close()
                         controller.dialogIsClosed(root)

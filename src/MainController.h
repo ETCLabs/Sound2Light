@@ -180,9 +180,11 @@ public slots:
 	// load a preset file, creates a new file if it does not exist
 	void loadPreset(const QString& fileName, bool createIfNotExistent = false);
 	// saves state to a preset file
-	void savePresetAs(const QString& fileName, bool isAutosave = false);
+	// - returns if the file was successfully written
+	bool savePresetAs(const QString& fileName, bool isAutosave = false);
 	// saves state to currently loaded preset file
-	void saveCurrentPreset();
+	// - returns false if it was not saved, i.e. because the user canceled the file dialog
+	bool saveCurrentPreset();
 	// save unsaved changes in an autosave file
 	void autosave();
 	// restores the preset saved in independent settings
@@ -207,7 +209,8 @@ public slots:
 	void onPresetChanged();
 
 	// opens a QFileDialog to choose the fileName for a preset and calls savePresetAs()
-	void openSavePresetAsDialog();
+	// - returns false if it was not saved, i.e. because the user canceled the dialog
+	bool openSavePresetAsDialog();
 
 	// opens a QFileDialog to choose the fileName of a preset and calls loadPreset()
 	void openLoadPresetDialog();
@@ -223,7 +226,13 @@ public slots:
     // returns if low solo mode is active
     bool getLowSoloMode() const { return m_lowSoloMode; }
     // enables or disables low solo mode
-    void setLowSoloMode(bool value) { m_lowSoloMode = value; emit lowSoloModeChanged(); }
+    void setLowSoloMode(bool value)
+    {
+        bool changed = (value != m_lowSoloMode);
+        m_lowSoloMode = value;
+        emit lowSoloModeChanged();
+        if (changed) emit presetChanged();
+    }
 
 	// returns the current spectrum outline as a list of qreal values in the range 0...1
 	// used in GUI to display SpectrumPlot
@@ -242,6 +251,7 @@ public slots:
     bool getBPMActive() { return m_bpmActive; }
     bool getBPMManual() { return m_bpmTap.hasBpm() && !m_autoBpm; }
     // enable or disables bpm detection
+    // - only to be used internally, detection is active if Auto BPM or the waveform is enabled
     void setBPMActive(bool value);
 
     bool getAutoBpm() const { return m_autoBpm; }
@@ -259,7 +269,7 @@ public slots:
 
     // set/get bpm mute
     bool getBPMMute() { return m_bpmOSC.getBPMMute(); }
-    void toggleBPMMute() { m_bpmOSC.toggleBPMMute(); emit bpmMuteChanged(); }
+    void toggleBPMMute() { m_bpmOSC.toggleBPMMute(); emit bpmMuteChanged(); emit presetChanged(); }
 
     // set/get the waveform visibility
     bool getWaveformVisible() { return m_waveformVisible; }
@@ -274,7 +284,12 @@ public slots:
 
     // Gets or sets the osc commands sent by the bpm detector
     QStringList getBPMOscCommands() { return m_bpmOSC.getCommands(); }
-    void setBPMOscCommands(const QStringList commands) { m_bpmOSC.setCommands(commands); }
+    void setBPMOscCommands(const QStringList commands)
+    {
+        bool changed = (commands != m_bpmOSC.getCommands());
+        m_bpmOSC.setCommands(commands);
+        if (changed) emit presetChanged();
+    }
 
 	// forward calls to AudioInputInterface
 	// see AudioInputInterface.h for documentation
@@ -330,6 +345,9 @@ public slots:
 
 	// opens a dialog from a QML file
 	void openDialog(const QString& qmlDialogFile, QString propertyName = "", QVariant propertyValue = QVariant());
+
+	// shows an error message if a part of the GUI could not be loaded
+	void showLoadingError(const QString& details);
 
 	// removes dialog from openend dialogs list
 	void dialogIsClosed(QObject* object);

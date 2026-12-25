@@ -43,7 +43,13 @@ class TriggerFilter : public QObject
 public:
     explicit TriggerFilter(OSCNetworkManager* osc, TriggerOscParameters& oscParameters, bool mute);
 
-    void setMute(bool mute) { m_mute = mute; }
+	// sets if the output is muted
+	// - sends the off message first if there is an on message without a matching off message
+	void setMute(bool mute);
+
+	// sends the off message if an on message was sent and not yet followed by an off message
+	// - to be called before the output gets muted or disabled, to not leave a light switched on
+	void releaseOutput();
 
 	// returns the on delay time in seconds
 	qreal getOnDelay() const { return m_onDelay; }
@@ -112,6 +118,7 @@ protected:
 	qreal		m_offDelay;  // Off delay in seconds
 	qreal		m_maxHold;  // max hold time (decay) in seconds
 	bool		m_outputIsActive;  // true if trigger is activated and not yet released
+	QString		m_pendingOffMessage;  // off message that belongs to the last sent on message, empty if already sent
 
 	QTimer		m_onDelayTimer;  // Timer object for On delay
 	QTimer		m_maxHoldTimer;  // Timer object for max hold (decay)

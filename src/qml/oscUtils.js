@@ -88,5 +88,28 @@ function partAsString(msg, part, defaultValue) {
 	if (!msg) return defaultValue
 	if (msg.search("/") === -1) return defaultValue
 	var text = msg.split("/")[part]
-	return text
+	return (text === undefined) ? defaultValue : text
+}
+
+// returns if two OSC messages have the same path and the same argument
+// - numeric arguments are compared by value, because "1" and "1.0" are the same
+function messageIsEqual(a, b) {
+	if (a === b) return true
+	var partsA = a.split("=")
+	var partsB = b.split("=")
+	if (partsA.length !== 2 || partsB.length !== 2 || partsA[0] !== partsB[0]) return false
+	if (partsA[1] === "" || partsB[1] === "") return false
+	// a comparison with NaN (not a number) is always false:
+	return Math.abs(Number(partsA[1]) - Number(partsB[1])) < 0.00001
+}
+
+// returns if the messages object of a settings form is equal to the messages stored in the triggerController
+function messagesMatchTrigger(messages, triggerController) {
+	if (!messageIsEqual(messages["on"], triggerController.getOnMessage())) return false
+	if (!messageIsEqual(messages["off"], triggerController.getOffMessage())) return false
+	if (!messageIsEqual(messages["level"], triggerController.getLevelMessage())) return false
+	// min and max value are only relevant if there is a level message:
+	if (messages["level"] === "") return true
+	return Math.abs(messages["levelMin"] - triggerController.getMinLevelValue()) < 0.00001
+			&& Math.abs(messages["levelMax"] - triggerController.getMaxLevelValue()) < 0.00001
 }
