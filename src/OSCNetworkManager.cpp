@@ -164,6 +164,8 @@ void OSCNetworkManager::setUseOsc_1_1(bool value)
 
 void OSCNetworkManager::reconnect()
 {
+	// discard incomplete data of the old connection:
+	m_incompleteStreamData.clear();
 	// disconnect from old IP address if connected:
 	if (m_tcpSocket.state() != QAbstractSocket::UnconnectedState) {
 		m_tcpSocket.abort();
@@ -197,6 +199,9 @@ QByteArray OSCNetworkManager::popPacketFromStreamData(QByteArray& data) const
 
 QByteArray OSCNetworkManager::popPacketLengthFramedPacketFromStreamData(QByteArray& tcpData) const
 {
+	// check if the length of the message is completely received:
+	if (tcpData.size() < int(sizeof(int32_t))) return QByteArray();
+
 	// the first 4 bytes are the length of the OSC message following as an int32:
 	int32_t messageLength = reinterpret_cast<int32_t*>(tcpData.data())[0];
 	// adjust the network byte order (?):
@@ -212,7 +217,7 @@ QByteArray OSCNetworkManager::popPacketLengthFramedPacketFromStreamData(QByteArr
 	}
 
 	// check if the message is completely received:
-	if (messageLength > tcpData.size()) {
+	if (messageLength > tcpData.size() - int(sizeof(messageLength))) {
 		// the message length is greater than the size of the data received
 		// so there is nothing to pop / return yet:
 		return QByteArray();
@@ -299,6 +304,8 @@ void OSCNetworkManager::tryToConnectTCP()
 
 void OSCNetworkManager::onConnected()
 {
+	// a new connection starts with a new stream, discard incomplete data of the old one:
+	m_incompleteStreamData.clear();
 	emit isConnectedChanged();
 }
 
@@ -347,6 +354,7 @@ void OSCNetworkManager::readIncomingTcpStream()
 	// check if there is incomplete stream data left from last call:
 	if (!m_incompleteStreamData.isEmpty()) {
 		streamData = m_incompleteStreamData + streamData;
+		m_incompleteStreamData.clear();
 	}
 
 	// as long as there is stream data left:
