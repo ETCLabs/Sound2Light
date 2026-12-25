@@ -141,15 +141,15 @@ string(REGEX REPLACE ".*\"([0-9.]+)\".*" "\\1" APP_VERSION "${VERSION_LINE}")
 string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" APP_SHORT_VERSION "${APP_VERSION}")
 
 if(APPLE)
-    set(APP_ICON ${CMAKE_CURRENT_SOURCE_DIR}/src/images/icons/etcicon.icns)
+    set(APP_ICON ${CMAKE_CURRENT_SOURCE_DIR}/src/images/icons/sound2light.icns)
     target_sources(${PROJECT_NAME} PRIVATE ${APP_ICON})
     set_source_files_properties(${APP_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in
         MACOSX_BUNDLE_BUNDLE_NAME Sound2Light
-        MACOSX_BUNDLE_GUI_IDENTIFIER com.etcconnect.sound2light
-        MACOSX_BUNDLE_ICON_FILE etcicon.icns
+        MACOSX_BUNDLE_GUI_IDENTIFIER net.proactivellc.sound2light
+        MACOSX_BUNDLE_ICON_FILE sound2light.icns
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${APP_SHORT_VERSION}
         MACOSX_BUNDLE_BUNDLE_VERSION ${APP_VERSION}
     )

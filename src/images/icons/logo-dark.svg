@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 70 4466 884">
+<!-- Sound2Light: a stage light whose beam is an audio spectrum -->
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a5c"/><stop offset="1" stop-color="#111827"/></linearGradient></defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)"/>
+<path d="M418 420 L606 420 L828 820 L196 820 Z" fill="#5b6f9b" opacity=".45"/>
+<path d="M352 318 V232 Q352 188 396 188 H628 Q672 188 672 232 V318" fill="none" stroke="#5b6f9b" stroke-width="36" stroke-linecap="round"/>
+<path d="M436 238 H588 Q612 238 616 262 L632 372 H392 L408 262 Q412 238 436 238 Z" fill="#ffb020"/>
+<rect x="366" y="358" width="292" height="60" rx="22" fill="#ffb020"/>
+<rect x="251" y="724" width="74" height="96" rx="37" fill="#ffffff"/>
+<rect x="363" y="604" width="74" height="216" rx="37" fill="#ffffff"/>
+<rect x="475" y="476" width="74" height="344" rx="37" fill="#ffffff"/>
+<rect x="587" y="648" width="74" height="172" rx="37" fill="#ffffff"/>
+<rect x="699" y="748" width="74" height="72" rx="37" fill="#ffffff"/>
+<g fill="none" stroke-width="27" stroke-linecap="round" stroke-linejoin="round">
+<path transform="translate(1040 645) scale(2.35)" d="M88 -130 C80 -150 64 -160 46 -160 C20 -160 4 -145 4 -122 C4 -64 92 -98 92 -42 C92 -15 73 0 47 0 C24 0 6 -11 0 -33" stroke="#ffffff"/>
+<path transform="translate(1374 645) scale(2.35)" d="M0 -52 A52 52 0 1 1 104 -52 A52 52 0 1 1 0 -52 Z" stroke="#ffffff"/>
+<path transform="translate(1736 645) scale(2.35)" d="M0 -104 V-46 A46 46 0 0 0 92 -46 M92 -104 V0" stroke="#ffffff"/>
+<path transform="translate(2069 645) scale(2.35)" d="M0 0 V-104 M0 -58 A46 46 0 0 1 92 -58 V0" stroke="#ffffff"/>
+<path transform="translate(2403 645) scale(2.35)" d="M0 -52 A52 52 0 1 1 104 -52 A52 52 0 1 1 0 -52 Z M104 -160 V0" stroke="#ffffff"/>
+<path transform="translate(2765 645) scale(2.35)" d="M4 -120 C8 -146 24 -160 47 -160 C73 -160 90 -143 90 -118 C90 -82 52 -56 2 0 H94" stroke="#ffb020"/>
+<path transform="translate(3103 645) scale(2.35)" d="M0 -160 V0 H78" stroke="#ffffff"/>
+<path transform="translate(3404 645) scale(2.35)" d="M0 -104 V0 M0 -158 V-157" stroke="#ffffff"/>
+<path transform="translate(3522 645) scale(2.35)" d="M0 -52 A52 52 0 1 1 104 -52 A52 52 0 1 1 0 -52 Z M104 -104 V2 C104 36 82 54 52 54 C32 54 16 46 8 34" stroke="#ffffff"/>
+<path transform="translate(3884 645) scale(2.35)" d="M0 0 V-160 M0 -58 A46 46 0 0 1 92 -58 V0" stroke="#ffffff"/>
+<path transform="translate(4217 645) scale(2.35)" d="M20 -146 V-36 C20 -11 32 0 58 0 M-6 -104 H54" stroke="#ffffff"/>
+</g>
+</svg>

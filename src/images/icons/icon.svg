@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<!-- Sound2Light: a stage light whose beam is an audio spectrum -->
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a5c"/><stop offset="1" stop-color="#111827"/></linearGradient></defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)"/>
+<path d="M418 420 L606 420 L828 820 L196 820 Z" fill="#5b6f9b" opacity=".45"/>
+<path d="M352 318 V232 Q352 188 396 188 H628 Q672 188 672 232 V318" fill="none" stroke="#5b6f9b" stroke-width="36" stroke-linecap="round"/>
+<path d="M436 238 H588 Q612 238 616 262 L632 372 H392 L408 262 Q412 238 436 238 Z" fill="#ffb020"/>
+<rect x="366" y="358" width="292" height="60" rx="22" fill="#ffb020"/>
+<rect x="251" y="724" width="74" height="96" rx="37" fill="#ffffff"/>
+<rect x="363" y="604" width="74" height="216" rx="37" fill="#ffffff"/>
+<rect x="475" y="476" width="74" height="344" rx="37" fill="#ffffff"/>
+<rect x="587" y="648" width="74" height="172" rx="37" fill="#ffffff"/>
+<rect x="699" y="748" width="74" height="72" rx="37" fill="#ffffff"/>
+</svg>

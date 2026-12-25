@@ -32,7 +32,9 @@
 int main(int argc, char *argv[]) {
     QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QApplication app(argc, argv);
-	app.setWindowIcon(QIcon(":/images/icons/etcicon.ico"));
+	#ifndef Q_OS_MACOS  // macOS uses the sharper icon of the app bundle
+	app.setWindowIcon(QIcon(":/images/icons/sound2light.ico"));
+	#endif
 
 	// these parameters are used by QSettings:
 	QCoreApplication::setOrganizationName("ETC");
@@ -40,7 +42,8 @@ int main(int argc, char *argv[]) {
 	QSettings::setDefaultFormat(QSettings::IniFormat);
 
 	// ----------- Show Splash Screen --------
-	QPixmap pixmap(":/images/icons/etclogo.png");
+	QPixmap pixmap(":/images/icons/splash.png");
+	pixmap.setDevicePixelRatio(2);
 	QSplashScreen splash(pixmap);
 	splash.show();
 

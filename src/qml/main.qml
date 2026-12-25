@@ -33,7 +33,7 @@ ApplicationWindow {
     minimumWidth:  160
     minimumHeight: 200
 
-    title: qsTr("ETC - Sound2Light")
+    title: qsTr("Sound2Light")
 
     // the minimal mode property, as an alias from the bpm settings where it is manipulated
     property alias minimalMode: spectrumWithControls.minimalMode
