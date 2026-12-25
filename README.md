@@ -1,39 +1,53 @@
 # Sound2Light Tool
 
-The Sound2Light tool converts live audio signals to trigger events that can be sent as OSC messages. It can reproduce the sound-to-light function of the NT/NTX consoles with systems of the Eos-, Cobalt- and ColorSource-family. It can also be remotely controlled by OSC.
+Sound2Light listens to live audio and turns it into [OSC](https://opensoundcontrol.stanford.edu/) messages for a lighting console. Four adjustable frequency bands, an overall level detector, a silence detector and a tempo (BPM) detector can each drive something on the console: a channel, a submaster, a cue, a macro, an effect rate. The tool can itself be controlled over OSC.
 
-## About this ETCLabs Project
-The Sound2Light Tool is open-source software designed to interact with Electronic Theatre Controls products. This is not official ETC software.
-ETC Support is not familiar with this software and will not be able to assist if issues arise.
+**Built-in message templates:** ETC Eos family, Cobalt 7.2, Cobalt 7.3+, ColorSource, and High End Systems Hog 4. Anything else that accepts OSC can be driven with custom messages.
 
-We also welcome pull requests for bug fixes and feature additions.
+![Sound2Light main window](doc/screenshot_main_window.png)
 
-# Download
+*The screenshot predates version 0.0.3.1.0.2. The checkbox labelled "BPM Detection" is now "Auto BPM".*
 
-The current release for Windows and Mac is available here: [Download](https://github.com/ElectronicTheatreControlsLabs/Sound2Light/releases)
+## Project status
 
-The manual can be found here: [Manual](https://github.com/ElectronicTheatreControlsLabs/Sound2Light/blob/master/doc/Sound2Light_Tool_Manual_en.pdf)
+| | |
+|---|---|
+| Latest tagged version | 0.0.3.1.0.2 (July 2018) |
+| Latest source change | March 2019, see [unreleased changes](doc/s2l_changelog.md#unreleased-changes-on-master) |
+| Released for | Windows and macOS. Linux builds from source. |
+| License | [MIT](LICENSE.txt) |
 
-# Building
+This is an open-source ETCLabs project that works with Electronic Theatre Controls products. **It is not official ETC software, and ETC Support cannot help with it.**
 
-Sound2Light needs CMake 3.16 or later and Qt 5.15 (including Qt Multimedia, Qt Quick Controls 1 and Qt Quick Dialogs).
+## Quick start
 
-```
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<path to Qt 5>
-cmake --build build --config Release
-```
+1. Download the tool from the [releases page](https://github.com/ETCLabs/Sound2Light/releases) and install it.
+2. Set up OSC on your console: [Console setup](doc/console-setup.md).
+3. In Sound2Light, open **Settings**. Enter the console's IP address, then choose the protocol, console type and audio input.
+4. Check the first dot in the status line above the spectrum. With TCP, red means not connected.
+5. Play some audio. Leave **Auto Gain** on so the level sets itself.
+6. Click the button in the **OSC Message** row under **Bass**, choose a target such as a submaster, and hold **Test** to check that the console responds. Click **OK**.
+7. Drag the Bass slider until the band lights up on the beat.
 
-To create a package that also runs on computers without Qt, build the `package_app` target:
+Continue with the [User guide](doc/user-guide.md).
 
-```
-cmake --build build --config Release --target package_app
-```
+## Documentation
 
-The result is a DMG (macOS) or a ZIP file (Windows) in `build/package`. The packaging fails if a required Qt module is missing.
+| Document | For | Contents |
+|---|---|---|
+| [User guide](doc/user-guide.md) | Operators | Every control, triggers, BPM, presets |
+| [Console setup](doc/console-setup.md) | Operators | Network and OSC settings for each console |
+| [OSC reference](doc/osc-reference.md) | Programmers | Remote control commands, feedback, message templates |
+| [Troubleshooting and known issues](doc/troubleshooting.md) | Everyone | Symptoms, fixes, confirmed bugs and workarounds |
+| [Files and preset format](doc/file-formats.md) | Advanced users | Where settings live and what each key means |
+| [Building from source](doc/building.md) | Developers | Dependencies, build steps, packaging |
+| [Architecture](doc/architecture.md) | Developers | Signal chain, classes, how to extend |
+| [Changelog](doc/s2l_changelog.md) | Everyone | Version history |
 
-- macOS: Only Apple Silicon Macs with macOS 26 or later are supported. Qt from Homebrew (`brew install qt@5`) is found automatically. If the used Qt libraries need a newer macOS version, the package needs it too. The required version is shown at the end of the packaging.
-- macOS: By default the app only has an ad-hoc signature, so macOS blocks it after downloading it until it is allowed in the system settings. To avoid this, it has to be signed with a Developer ID and notarized. The identity can be set with `-DCODESIGN_IDENTITY=<identity>`.
+Example files in `doc/`: an Eos show file with a remote-control Magic Sheet (`Sound2Light_Magic_Sheet_Example.esf`) and an interactive demo with preset and show files (`Interactive Demo/`).
 
-# Screenshot
+The older PDF manuals in [English](doc/Sound2Light_Tool_Manual_en.pdf) and [German](doc/Sound2Light_Tool_Anleitung.pdf) are still included. The English one describes version 0.0.2.1.0.9. Where it disagrees with these pages, follow these pages.
 
-![screenshot](https://github.com/ElectronicTheatreControlsLabs/Sound2Light/blob/master/doc/screenshot_main_window.png)
+## Contributing
+
+Pull requests for bug fixes and new features are welcome. Start with [Building from source](doc/building.md) and [Architecture](doc/architecture.md). The [known issues](doc/troubleshooting.md#known-issues) are good first contributions.
