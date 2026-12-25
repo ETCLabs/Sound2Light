@@ -1,9 +1,69 @@
 
 # Sound2Light Change Log
 
-### Unreleased changes on master
+Versions up to 0.0.3.1.0.2 were released by ETCLabs. Later versions come from [this repository](https://github.com/MTLightingDev/Sound2Light), which continues the abandoned original.
 
-In the source since version 0.0.3.1.0.2. The version number was not increased.
+### Version 0.0.4.0.0.0 - December 2026
+
+First version of the independently maintained project.
+
+**Platform**
+
+- Moved to Qt 5.15, C++17 and CMake
+
+- Added packaging for macOS (Apple Silicon, macOS 26 or later) and Windows (not tested yet)
+
+- Packages now include all required QML modules. Some windows could silently fail to open without them.
+
+- Show an error message if a window can't be loaded
+
+- Added the microphone and local network permission texts on macOS
+
+- The macOS app ID is now `net.proactivellc.sound2light`. macOS asks for microphone and network access again, settings and presets are kept.
+
+**OSC messages**
+
+- Fixed the message type and other lists not being selectable in the OSC Message and BPM Target windows on macOS
+
+- Fixed the OSC Message window showing the wrong trigger if it was still open for another one
+
+- Fixed stored messages being replaced when the OSC Message window was opened and closed with OK
+
+- Fixed decimal Eos group numbers being lost when reopening the window
+
+- Fixed incoming messages that are split across several TCP packets
+
+- Fixed decoding of incoming TCP 1.1 (SLIP) messages
+
+- Fixed the program hanging on an incomplete OSC bundle
+
+**Triggers and tempo**
+
+- Send the Off message when a trigger is muted, or OSC Output is switched off, while the trigger is on
+
+- Mute states from presets and Reset now apply to On and Off messages too
+
+- `/s2l/bpm/enabled` and the Escape key now switch Auto BPM
+
+- Remote mute commands ignore a 0, so a console button toggles only once per press
+
+- Loading a preset only sends its tempo if it is a manual tempo and not muted
+
+- Audio devices that can't deliver 16-bit samples now work, and 44.1 kHz is used whenever the device allows it
+
+**Presets and display**
+
+- New app icon and logo, and an About window with the credits of the original project
+
+- Changes to BPM settings, mutes, waveform and Low Solo Mode now mark the preset as changed
+
+- A preset is no longer replaced if saving the current one was cancelled or failed
+
+- Reset now includes Auto BPM, the tempo mute and the manual tempo
+
+- Fixed the receive port shown above the spectrum when using UDP
+
+**From the original project, never released there**
 
 - Fixed the Eos Group number range, which now accepts 0.001 to 9999.999 (March 2019)
 
@@ -11,7 +71,9 @@ In the source since version 0.0.3.1.0.2. The version number was not increased.
 
 - Fixed the Preset List dialog opening behind the main window (August 2018)
 
-- Rewrote the documentation in Markdown
+**Documentation**
+
+- Rewrote the documentation in Markdown and removed the outdated PDF manuals and Magic Sheet example
 
 ### Version 0.0.3.1.0.2 - 24 Jul 2018
 

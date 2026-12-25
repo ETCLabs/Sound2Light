@@ -1,6 +1,6 @@
 # User guide
 
-Applies to version 0.0.3.1.0.2 and the current source.
+Applies to version 0.0.4.0.0.0 from [this repository](../README.md). Older ETCLabs versions behave differently in places, see the [changelog](s2l_changelog.md).
 
 - [How it works](#how-it-works)
 - [Main window](#main-window)
@@ -53,7 +53,7 @@ The receive dot flashes green when a valid message arrives. With UDP the send do
 
 ### Output and input switches
 
-- **OSC Output** turns console messages on or off. Status feedback and the **Test** button still send when it is off.
+- **OSC Output** turns console messages on or off. When you switch it off, triggers that are on send their *Off* message first. Status feedback and the **Test** button still send when it is off.
 - **OSC Input** decides whether incoming remote-control commands are obeyed. Ignored messages still appear in the OSC Monitor.
 
 ## Settings
@@ -82,6 +82,7 @@ To analyse what the computer is playing, enable its *Stereo Mix* recording devic
 ## Setting the audio level
 
 - **Auto Gain** (on by default) adjusts the gain so that the loudest recent peak sits at about 90 % of the scale. It works between 0.5x and 5x and holds steady when the input is very quiet, so it does not amplify silence.
+- After a loud passage, Auto Gain needs several seconds to raise the gain again.
 - **Gain** sets the level by hand. It is available only while Auto Gain is off.
 - **Compressor** lifts quiet parts relative to loud ones. 1.0 has no effect. Higher values flatten the difference.
 - **Convert to dB** uses a decibel scale covering 60 dB, which makes quiet detail easier to see.
@@ -101,7 +102,7 @@ Set these before you adjust thresholds, because they change the level that every
 | Off Delay | 0–20 s | The level must stay below the threshold this long before *Off* is sent |
 | Decay | Off, or up to 20 s | The longest time the trigger stays on. *Off* is then sent even if the sound continues, and the trigger fires again only after the level has dropped below the threshold and risen again. |
 | OSC Message | | What to send. Shows `---` when nothing is assigned. |
-| OSC Mute | | Stops this trigger's messages. Green outline: active. Orange outline: muted. |
+| OSC Mute | | Stops this trigger's messages. If the trigger is on, its *Off* message is sent first. Green outline: active. Orange outline: muted. |
 
 The delays and Decay do not affect continuous *Level* messages, which are sent as the sound changes.
 
@@ -143,6 +144,10 @@ Only one band is active at a time. Priority runs from left to right: Bass, LoMid
 3. Fill in the target number and options.
 4. Hold **Test**. Pressing sends *On* (or the maximum level). Releasing sends *Off* (or the minimum level).
 5. Click **OK**.
+
+If you open the window for another trigger while it is still open, it switches to that trigger. Changes you did not confirm with **OK** are lost.
+
+Messages that do not fit any type of the current console type are shown as **Custom**.
 
 Many types offer two modes:
 
@@ -234,7 +239,7 @@ Open **Presets** at the bottom left.
 | Save | Save to the loaded preset |
 | Save As | Save as a new preset (`.s2l`) |
 | Load From File | Load a preset from any folder |
-| Reset | Restore defaults |
+| Reset | Restore defaults, except the console type |
 
 **Saved in a preset:** gain, compressor, Auto Gain, dB conversion, Low Solo Mode, console type, all trigger settings and messages, mute states, BPM range, targets, manual tempo, Auto BPM and waveform display.
 
@@ -243,8 +248,6 @@ Open **Presets** at the bottom left.
 The current state is saved when the tool closes and restored the next time it starts, even if you did not save a preset.
 
 Keep presets in the default folder if you want them to appear in the Preset List or be loaded over OSC. Avoid dots and purely numeric names: see [known issues](troubleshooting.md#known-issues).
-
-Mute states have [known bugs](troubleshooting.md#mute-states-from-presets-are-not-fully-applied) when presets are loaded or reset. Check them before a show.
 
 ## OSC Monitor
 
@@ -255,6 +258,6 @@ Lists the last 1000 messages with their times. Tick **Incoming Messages** or **O
 | Input | Action |
 |---|---|
 | Return | Tap tempo |
-| Escape | Start or stop BPM analysis (does not change the Auto BPM tick box) |
+| Escape | Turn **Auto BPM** on or off |
 | Ctrl/Cmd + drag a band | Change band width |
 | Two-finger pinch on a band | Change width or threshold |

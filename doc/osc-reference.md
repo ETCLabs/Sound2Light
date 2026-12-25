@@ -6,7 +6,7 @@
 - [Message syntax](#message-syntax)
 - [Transport details](#transport-details)
 
-Based on the source code. Commands and feedback marked † were also checked against a running build. This page corrects several entries in the 2017 PDF manual.
+Based on the source code. Commands and feedback marked † were also checked against a running build. It applies to version 0.0.4.0.0.0 and replaces the 2017 PDF manual, which differs in places.
 
 ## Remote control commands
 
@@ -26,13 +26,11 @@ Based on the source code. Commands and feedback marked † were also checked aga
 
 | Command | Effect |
 |---|---|
-| `/s2l/bpm/enabled=1` or `=0` † | Start or stop BPM **analysis**. This does not switch Auto BPM on, see below. |
-| `/s2l/bpm/enabled/toggle` † | Toggle BPM analysis |
+| `/s2l/bpm/enabled=1` or `=0` † | Turn Auto BPM on or off |
+| `/s2l/bpm/enabled/toggle` † | Toggle Auto BPM |
 | `/s2l/bpm/range=<n>` † | Lower limit of the range: `0` (Auto), `50`, `75`, `100` or `150`. Other values are rounded to one of these. |
 | `/s2l/bpm/tap` † | Tap the tempo. Turns Auto BPM off. Ignored if the argument is 0. |
-| `/s2l/bpm/mute` † | **Toggle** the tempo output mute |
-
-> **Auto BPM cannot be switched on by a direct command.** Since version 0.0.3.1.0.2 a detected tempo is sent to the console only while Auto BPM is ticked, and `/s2l/bpm/enabled=1` starts only the analysis. As a workaround, load a preset that was saved with Auto BPM on.
+| `/s2l/bpm/mute` † | **Toggle** the tempo output mute, see [Mutes](#mutes) |
 
 ### Mutes
 
@@ -45,11 +43,13 @@ Based on the source code. Commands and feedback marked † were also checked aga
 | `/s2l/level/mute` | Level |
 | `/s2l/silence/mute` | Silence |
 
-> **Mute commands always toggle.** The PDF manual says `=1` mutes and `=0` unmutes, but the argument is ignored: every message flips the state. Send the command once per change, and use a button that sends nothing on release. Otherwise press and release cancel each other out. Use the mute feedback to see the actual state.
+> **Mute commands toggle.** Each "on" value flips the state, and an "off" value such as `0` is ignored. A button that sends 1 on press and 0 on release therefore toggles once per press. You cannot set a mute directly to on or off. Use the mute feedback to see the actual state.
+
+Muting a trigger that is on sends its *Off* message first.
 
 ### What counts as "on"
 
-For the `enabled`, `level_feedback` and `toggle` commands:
+For the `enabled`, `level_feedback`, `toggle` and `mute` commands:
 
 | Argument | Treated as |
 |---|---|
@@ -59,7 +59,7 @@ For the `enabled`, `level_feedback` and `toggle` commands:
 | OSC True | On |
 | Anything else, including the **string** `"1"` | Off |
 
-Toggle commands act only on an "on" value, so a button that sends 1 on press and 0 on release toggles once.
+Toggle and mute commands act only on an "on" value, so a button that sends 1 on press and 0 on release toggles once.
 
 Only the start of the address is compared, so longer addresses with the same beginning also match.
 
@@ -76,10 +76,10 @@ Sent to the console address, even when OSC Output is off.
 | `/s2l/out/error` † | String. `-` means no error. | A preset is loaded or not found |
 | `/s2l/out/level_feedback` † | Integer 0/1 | Level feedback is switched |
 | `/s2l/out/bpm` † | Integer | A tempo is sent. Not sent while the tempo is muted. |
-| `/s2l/out/bpm/enabled` † | String `"0"`/`"1"` | Analysis starts or stops, or on connection |
+| `/s2l/out/bpm/enabled` † | String `"0"`/`"1"` | Auto BPM is switched, or on connection |
 | `/s2l/out/bpm/range` † | String | The range changes, or on connection |
 | `/s2l/out/bpm/mute` † | String `"0"`/`"1"` | The tempo mute changes, or a preset is loaded |
-| `/s2l/out/<trigger>/mute` † | String `"0"`/`"1"` | A trigger mute is toggled. Not sent when a preset is loaded. |
+| `/s2l/out/<trigger>/mute` † | String `"0"`/`"1"` | A trigger mute is toggled. Not sent when a preset is loaded or reset. |
 
 In mute feedback, `<trigger>` is one of `bass`, `loMid`, `hiMid`, `high`, `envelope` (the Level trigger) or `silence`. **These names differ from the command names**: for example, you send `/s2l/lo_mid/mute` and receive `/s2l/out/loMid/mute`.
 

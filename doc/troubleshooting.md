@@ -3,7 +3,7 @@
 - [Troubleshooting](#troubleshooting)
 - [Known issues](#known-issues)
 
-ETC Support cannot help with this tool. Search or report problems in the [GitHub issues](https://github.com/ETCLabs/Sound2Light/issues).
+This page is for the version in this repository. ETC and ETCLabs do not support it, so please report problems in [this repository](https://github.com/MTLightingDev/Sound2Light/issues).
 
 ## Troubleshooting
 
@@ -13,15 +13,16 @@ ETC Support cannot help with this tool. Search or report problems in the [GitHub
 |---|---|
 | The send dot is red | TCP is not connected. Check the IP address, port 3032 for Eos, the network cable and any firewall. |
 | The dot flashes green but the console does nothing | Check that the framing matches (TCP 1.0 or 1.1), that OSC receive is enabled on the console, and that the Console Type is right |
+| macOS asks about, or has blocked, the local network | Allow Sound2Light in *System Settings > Privacy & Security > Local Network* |
 | UDP is selected | The dot cannot show a failed connection. Check that Tx equals the console's receive port. |
-| **Test** works but triggers do not | Tick **OSC Output**. Check that the trigger is not muted, and see the [mute bug](#mute-states-from-presets-are-not-fully-applied). |
+| **Test** works but triggers do not | Tick **OSC Output**. Check that the trigger is not muted. |
 | Eos Nomad is on the same computer | Use the address shown in Nomad's network settings, not `127.0.0.1` |
 
 ### No spectrum, or it does not move
 
 - Open Settings and choose the right **Input**.
 - Check the input level and mute in the operating system.
-- Allow microphone access for the app in the Windows or macOS privacy settings.
+- Allow microphone access for the app in the Windows or macOS privacy settings. On macOS, restart the tool afterwards.
 - Audio devices are listed when Settings opens. Reopen it after connecting a device.
 
 ### A trigger never fires, or never releases
@@ -29,6 +30,7 @@ ETC Support cannot help with this tool. Search or report problems in the [GitHub
 - Compare the live level bar with the slider position and move the slider.
 - Check **On Delay**. Sounds shorter than the delay are ignored.
 - With **Low Solo Mode** on, a lower band may be holding it back.
+- After a loud sound, **Auto Gain** needs several seconds to raise the gain again. Quieter sounds may not trigger until then.
 - If a trigger fires once and then stops, look at **Decay**. The level must drop below the threshold before it can fire again.
 
 ### The tempo is wrong or missing
@@ -46,53 +48,37 @@ ETC Support cannot help with this tool. Search or report problems in the [GitHub
 
 ## Known issues
 
-Found by reviewing and running the current source. "Confirmed" means reproduced with a running build. "From code" means read in the source but not reproduced.
+These apply to version 0.0.4.0.0.0. Problems fixed since the last ETCLabs release are listed in the [changelog](s2l_changelog.md).
 
-### Mute states from presets are not fully applied
+### Remote mute commands only toggle
 
-*Confirmed for a muted preset. The other cases are from code.*
-
-Loading a preset updates the mute button and stops *Level* messages, but it does not update the part that sends *On* and *Off* messages. As a result:
-
-- A preset saved with a trigger muted **still sends On and Off messages** after loading.
-- If a trigger was muted by hand and you load a preset where it is not muted, On and Off messages **stay silent**, although the button shows it as active.
-- **Reset** has the same effect, and the mute button is not refreshed.
-
-This also applies when the tool restores its last state at startup.
-
-**Workaround:** click the affected mute button twice.
-
-**Cause:** `TriggerGenerator::restore()` and `resetParameters()` set `m_mute` without calling `m_filter.setMute()`.
-
-### Remote mute commands ignore their argument
-
-*Confirmed.* `/s2l/<trigger>/mute` and `/s2l/bpm/mute` always toggle, whatever value is sent. See [Mutes](osc-reference.md#mutes).
-
-### Auto BPM has no remote command
-
-*From code.* `/s2l/bpm/enabled=1` starts the analysis but the detected tempo is not sent. The Escape key has the same limit. **Workaround:** load a preset saved with Auto BPM on.
-
-### Loading a preset sends its stored tempo
-
-*Confirmed.* The manual tempo stored in a preset is sent to all tempo targets as soon as the preset loads. From code, this also happens when the preset uses Auto BPM.
-
-### Reset leaves some settings unchanged
-
-*From code.* Reset does not change Auto BPM, the tempo mute, the manual tempo or the console type.
+`/s2l/<trigger>/mute` and `/s2l/bpm/mute` flip the state. There is no command to set a mute directly to on or off. See [Mutes](osc-reference.md#mutes).
 
 ### Preset names
 
-- *Confirmed:* a preset name sent as a number is ignored. Some senders turn `123` into a number, so avoid purely numeric names.
-- *From code:* the displayed name ends at the first dot. `Act 1.5.s2l` appears as `Act 1`.
+- A preset name sent as a number over OSC is ignored. Some senders turn `123` into a number, so avoid purely numeric names.
+- The displayed name ends at the first dot. `Act 1.5.s2l` appears as `Act 1`.
 
-### Receive port display
+### Loading a preset can send its tempo
 
-*From code.* With UDP, the "Rx" number above the spectrum shows the **transmit** port. The setting itself works. Check the real value in Settings.
+If a preset contains a manual tempo, does not use Auto BPM and the tempo is not muted, the tempo is sent to all its targets as soon as the preset loads.
 
-### Audio format assumptions
+### Reset keeps the console type
 
-*From code.* The tool asks for 44.1 kHz, 16-bit audio and accepts the nearest format if the device cannot provide it, but the analysis still assumes 44.1 kHz and 16 bits. At 48 kHz, frequencies and tempo read about 8 % low. A device that delivers another sample size gives wrong results. **Workaround:** set the device to 44.1 kHz, 16-bit in the operating system.
+**Reset** does not change the console type. It belongs to the preset, so check it before you save a new one.
 
-### Version 0.0.3.1.0.2 only
+### Devices without 44.1 kHz
 
-These are fixed in the source but not in that tagged version: Hog 4 fader values stop at 100 instead of 255, and the Preset List can open behind the main window. See the [changelog](s2l_changelog.md#unreleased-changes-on-master).
+The analysis assumes 44.1 kHz. The tool asks for this rate and uses it whenever the device allows it. If the device only offers 48 kHz, frequencies and tempo read about 8 % low. **Workaround:** set the device to 44.1 kHz in the operating system.
+
+### macOS blocks the app
+
+If the package was not notarized, macOS blocks a downloaded copy. Try to open it once, then allow it in *System Settings > Privacy & Security*.
+
+### Not tested yet
+
+The Windows build and package are untested, and this version has not been checked with every supported console.
+
+### Older ETCLabs versions
+
+Version 0.0.3.1.0.2 and earlier contain many problems that are fixed here, and they are no longer supported. Replace them with the current version. Your settings and presets are kept, because both use the same folders.

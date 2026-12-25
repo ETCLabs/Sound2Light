@@ -49,7 +49,7 @@ Eos listens for OSC over TCP on port 3032 ([ETC support article](https://support
    | OSC TCP Port | `3032` |
    | Console Type | `Eos` |
 
-Newer Eos versions also offer a "Third Party OSC" connection on port 3037, which uses OSC 1.1. Sound2Light was written before that existed and has not been tested with it. If you try it, choose `TCP 1.1` and port `3037`.
+Newer Eos versions also offer a "Third Party OSC" connection on port 3037, which uses OSC 1.1. Sound2Light has not been tested with it. If you try it, choose `TCP 1.1` and port `3037`.
 
 ### UDP
 
@@ -61,7 +61,6 @@ Newer Eos versions also offer a "Third Party OSC" connection on port 3037, which
 
 - Sound2Light sends as Eos user 0, the background user, so its messages stay off your command line.
 - Tempo control needs the console language set to English.
-- `Sound2Light_Magic_Sheet_Example.esf` contains a Magic Sheet for controlling Sound2Light from Eos.
 
 ## Cobalt
 
@@ -87,7 +86,7 @@ Hog 4 templates were added in version 0.0.3.1.0.1. The original project does not
 2. Enter the same protocol and port in Sound2Light, and the console's IP address.
 3. Choose console type `Hog 4`.
 
-Fader values run from 0 to 255 in the current source. Version 0.0.3.1.0.2 and earlier limit them to 100, so faders stop short of full. Tempo control is not available for Hog 4.
+Fader values run from 0 to 255. Tempo control is not available for Hog 4.
 
 ## Other OSC receivers
 

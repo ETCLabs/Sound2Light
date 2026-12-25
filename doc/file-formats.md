@@ -8,7 +8,7 @@
 | macOS | `~/.config/ETC/Sound2Light.ini` | `~/Library/Application Support/ETC/Sound2Light/` |
 | Linux | `~/.config/ETC/Sound2Light.ini` | `~/.local/share/ETC/Sound2Light/` |
 
-The Linux paths were checked on a running build. The others follow from the standard Qt locations the code asks for.
+The macOS and Linux paths were checked on a running build. The Windows paths follow from the standard Qt locations the code asks for. Older ETCLabs versions use the same folders.
 
 | File | Purpose |
 |---|---|
@@ -50,7 +50,7 @@ Presets are INI text files. A file with `formatVersion` missing or below 1 is ig
 | `width` | 0–1 | Width as a share of the spectrum. 0.1 is about one octave. |
 | `onDelay`, `offDelay` | Seconds | Delays |
 | `maxHold` | Seconds | Decay. 0 is off. |
-| `mute` | Boolean | OSC Mute, see [known issue](troubleshooting.md#mute-states-from-presets-are-not-fully-applied) |
+| `mute` | Boolean | OSC Mute |
 | `osc\onMessage`, `osc\offMessage`, `osc\levelMessage` | Text | Messages, see [syntax](osc-reference.md#message-syntax) |
 | `osc\minLevelValue`, `osc\maxLevelValue` | Number | Range for level messages |
 | `osc\labelText` | Text | Label on the OSC Message button |
@@ -59,10 +59,10 @@ Presets are INI text files. A file with `formatVersion` missing or below 1 is ig
 
 | Key | Type | Meaning |
 |---|---|---|
-| `Active` | Boolean | Analysis running |
+| `Active` | Boolean | Written for older versions and ignored when loading. `autoBpm` and `waveformVisible` decide whether the analysis runs. |
 | `Min` | Integer | Range: 0, 50, 75, 100 or 150 |
 | `mute` | Boolean | Tempo mute |
-| `tapvalue` | Integer | Manual tempo (default 60) |
+| `tapvalue` | Integer | Manual tempo, 0 if none. Sent when the preset loads, unless `autoBpm` or `mute` is on. |
 | `osc\count` | Integer | Number of tempo targets |
 | `osc\0`, `osc\1`, … | Text | Tempo messages, see [templates](osc-reference.md#tempo-targets) |
 

@@ -62,7 +62,9 @@ Everything is driven by timers and signals in the Qt event loop, with no worker 
 - Falling: cancel a pending *On*. If the output is on, start the Off Delay timer. When it ends, send *Off*.
 - Decay ends: send *Off*, whatever the level.
 
-Level messages do not pass through `TriggerFilter`, so delays do not affect them. Each class has its own mute flag, and both must be kept in step. The [preset mute bug](troubleshooting.md#mute-states-from-presets-are-not-fully-applied) comes from this.
+Level messages do not pass through `TriggerFilter`, so delays do not affect them. Each class has its own mute flag, so set both whenever the mute state changes, as `TriggerGenerator::setMute()` does.
+
+`TriggerFilter` remembers the *Off* message that belongs to the last *On* message. `releaseOutput()` sends it when the trigger is muted or OSC Output is switched off, so nothing stays on at the console, even if a preset has replaced the messages in the meantime.
 
 ### Low Solo Mode
 
@@ -77,7 +79,7 @@ A comment at the top of `BPMDetector.cpp` explains the method in full. In short:
 3. Look for evenly spaced series of onsets, allowing for a missing one.
 4. Take the strongest series, compare it with recent results, and accept it only when more than 75 % of the recent values agree.
 
-A tempo is sent only if `m_transmitBpm` is set, which is the **Auto BPM** tick box. `m_bpmActive` in `MainController` is separate. It runs the analysis, which the waveform display also needs.
+A tempo is sent only if `m_transmitBpm` is set, which is the **Auto BPM** tick box. `MainController::setAutoBpm()` sets it. `m_bpmActive` is separate: it runs the analysis, which is needed by Auto BPM and by the waveform display.
 
 ### Settings
 
@@ -90,7 +92,7 @@ A tempo is sent only if `m_transmitBpm` is set, which is the **Auto BPM** tick b
 - `SpectrumWithControls.qml`: `BPMSettings`, `WavePlot`, `SpectrumPlot` with a `BandpassPreviewInSpectrum` for each band, and the gain controls
 - `TriggerSettingsArea.qml`: `TriggerSettingsLegend` and six `TriggerSettings` columns
 
-Dialogs are loaded by `MainController::openDialog()`. Reusable controls are in `qml/style/`. QML reaches the C++ side through the global objects `controller`, `bassController`, `loMidController`, `hiMidController`, `highController`, `envelopeController` and `silenceController`.
+Dialogs are loaded by `MainController::openDialog()`, which shows an error message if a file or QML module is missing. On macOS, dialogs with drop-down lists must not be modal, because native menus are disabled while a modal window is open. Reusable controls are in `qml/style/`. QML reaches the C++ side through the global objects `controller`, `bassController`, `loMidController`, `hiMidController`, `highController`, `envelopeController` and `silenceController`.
 
 ## Extending the tool
 
