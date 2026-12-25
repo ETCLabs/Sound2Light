@@ -385,6 +385,11 @@ void OSCNetworkManager::processIncomingRawData(QByteArray msgData)
 			// each message starts with the length of the message as int32
 			// this is the same as a TCP 1.0 packet, so the function for that can be used:
 			QByteArray message = popPacketLengthFramedPacketFromStreamData(msgData);
+			// an incomplete message is never removed from the data, stop here to prevent an endless loop:
+			if (message.isEmpty()) {
+				addToLog("[In] [Invalid] Incomplete OSC bundle");
+				break;
+			}
 			// process the message:
 			processIncomingRawMessage(message);
 		}

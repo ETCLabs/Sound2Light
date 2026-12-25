@@ -10,7 +10,10 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-set (CMAKE_PREFIX_PATH "/opt/homebrew/opt/qt@5")
+# Default to Homebrew's Qt5, but respect a path given by the user (-DCMAKE_PREFIX_PATH=...)
+if(NOT CMAKE_PREFIX_PATH AND NOT DEFINED ENV{CMAKE_PREFIX_PATH} AND EXISTS "/opt/homebrew/opt/qt@5")
+    set(CMAKE_PREFIX_PATH "/opt/homebrew/opt/qt@5")
+endif()
 
 # Find Qt5 packages
 find_package(Qt5 REQUIRED COMPONENTS

@@ -42,6 +42,7 @@ QAudioInputWrapper::QAudioInputWrapper(MonoAudioBuffer *buffer)
     m_desiredAudioFormat.setSampleRate(44100);
     m_desiredAudioFormat.setChannelCount(1);  // mono
     m_desiredAudioFormat.setSampleSize(16);
+    m_desiredAudioFormat.setCodec("audio/pcm");  // required, a format without codec is never valid
     m_desiredAudioFormat.setSampleType(QAudioFormat::SignedInt);
     m_desiredAudioFormat.setByteOrder(QAudioFormat::LittleEndian);
 }
@@ -105,6 +106,14 @@ void QAudioInputWrapper::setInputByName(const QString &inputName)
         qWarning() << "Desired audio format not supported, using preferred format.";
         qWarning() << "Current device:" << selectedDevice.preferredFormat();
         m_actualAudioFormat = selectedDevice.preferredFormat();
+        // the analysis assumes 44.1 kHz, so keep that sample rate if the device allows it:
+        QAudioFormat formatWithDesiredRate = m_actualAudioFormat;
+        formatWithDesiredRate.setSampleRate(m_desiredAudioFormat.sampleRate());
+        if (selectedDevice.isFormatSupported(formatWithDesiredRate)) {
+            m_actualAudioFormat = formatWithDesiredRate;
+        } else {
+            qWarning() << "Sample rate is not 44100 Hz, detected frequencies and BPM will be off.";
+        }
     } else {
         m_actualAudioFormat = m_desiredAudioFormat;
     }

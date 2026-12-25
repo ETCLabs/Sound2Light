@@ -27,7 +27,7 @@ import "style"  // import all files in style dir
 // ----------------------- Buttons and Legend displayed left of the TriggerSettings ---------------
 Column {
 	// the other TriggerSettings show their details depending on this property:
-	property bool detailsVisible: true
+	property bool detailsVisible: false
 
 	// ------------------------- Settings and About Buttons --------------------
 	DarkButton {

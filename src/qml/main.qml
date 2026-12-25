@@ -20,6 +20,7 @@
 
 import QtQuick 2.5
 import QtQuick.Controls 1.4
+import QtQuick.Layouts 1.2
 
 import "style"  // import all files in style dir
 
@@ -27,12 +28,15 @@ import "style"  // import all files in style dir
 ApplicationWindow {
     id: window
     visible: true
-    width: 1200
-    height: 800
+    width: minimalMode ? 160 : 1200
+    height: minimalMode ? 200 : 800
     minimumWidth:  160
     minimumHeight: 200
 
     title: qsTr("ETC - Sound2Light")
+
+    // the minimal mode property, as an alias from the bpm settings where it is manipulated
+    property alias minimalMode: spectrumWithControls.minimalMode
 
     Action {
         id: tapAction
@@ -50,29 +54,25 @@ ApplicationWindow {
 
     DarkBlueStripedBackground {}
 
-    // Legacy UI composition using Controls 1.x components
-    Column {
+    // -------------------------- SplitView ---------------------------
+    DarkSplitView {
+        id: splitView
         anchors.fill: parent
-        spacing: 0
+        orientation: Qt.Vertical
 
-        // Top area: Spectrum and controls
-        Item {
-            id: topArea
-            width: parent.width
-            height: parent.height * 0.68
-            SpectrumWithControls {
-                anchors.fill: parent
-            }
+        // -------------------------- Top Area with Spectrum ---------------------------
+        SpectrumWithControls {
+            id: spectrumWithControls
+            Layout.fillHeight: true
+            Layout.minimumHeight: minimalMode ? 200 : 300
         }
 
-        // Bottom area: Trigger settings
-        Item {
-            id: bottomArea
-            width: parent.width
-            height: parent.height - topArea.height
-            TriggerSettingsArea {
-                anchors.fill: parent
-            }
+        // -------------------------- Bottom Area with Trigger Settings ---------------------------
+        TriggerSettingsArea {
+            id: triggerSettingsArea
+            visible: !minimalMode
+            Layout.minimumHeight: minimalMode ? 0 : detailsVisible ? 390 : 280
+            height: minimalMode ? 0 : 400
         }
     }
 }
