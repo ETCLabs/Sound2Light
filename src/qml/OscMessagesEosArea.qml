@@ -83,6 +83,17 @@ Item {
 
 					// restore information in Component:
 					settingsArea.item.restoreFromMessages()
+
+					// if there are no messages, this trigger is inactive,
+					// and if the form can't represent the stored messages, they have to be shown as custom messages
+					// (otherwise they would be overwritten when clicking OK):
+					if (!currentMessage) {
+						currentIndex = model.indexOf("--- Inactive")
+						updateSettingsArea()
+					} else if (!Utils.messagesMatchTrigger(settingsArea.item.getMessages(), triggerController)) {
+						currentIndex = model.indexOf("Custom")
+						updateSettingsArea()
+					}
 				}
 				function updateSettingsArea() {
 					// This method loads the correct Settings Component
@@ -331,10 +342,10 @@ Item {
 				// restore values from current messages:
 				if (triggerController.getLevelMessage() !== "") {
 					groupMode.currentIndex = groupMode.model.indexOf("Level")
-					groupNumber.value = Utils.lastPartAsInt(triggerController.getLevelMessage(), 1)
+					groupNumber.value = Utils.partAsFloat(triggerController.getLevelMessage(), 5, 1)
 				} else {
 					groupMode.currentIndex = groupMode.model.indexOf("Switch")
-					groupNumber.value = Utils.lastPartAsInt(triggerController.getOnMessage(), 1)
+					groupNumber.value = Utils.partAsFloat(triggerController.getOnMessage(), 5, 1)
 					groupOnValue.value = Utils.argumentAsFloat(triggerController.getOnMessage(), 100)
 					groupOffValue.value = Utils.argumentAsFloat(triggerController.getOffMessage(), 0)
 				}

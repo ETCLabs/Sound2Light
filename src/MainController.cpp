@@ -322,6 +322,7 @@ void MainController::setBPMActive(bool value) {
     }
     emit bpmActiveChanged();
     emit waveformVisibleChanged(); // because wavformvisible is only true if bpm is active
+    emit presetChanged();
     m_osc.sendMessage("/s2l/out/bpm/enabled", (value ? "1" : "0"), true);
 }
 
@@ -336,17 +337,21 @@ void MainController::setAutoBpm(bool value) {
         setBPMActive(false);
     }
     emit autoBpmChanged();
+    emit presetChanged();
 }
 
 // sets the minium bpm of the range
 void MainController::setMinBPM(int value) {
+    int oldMinBPM = m_bpm.getMinBPM();
     m_bpm.setMinBPM(value);
     m_bpmTap.setMinBPM(value);
     emit bpmRangeChanged();
+    if (m_bpm.getMinBPM() != oldMinBPM) emit presetChanged();
     m_osc.sendMessage("/s2l/out/bpm/range", QString::number(value), true);
 }
 
 void MainController::setWaveformVisible(bool value) {
+    bool changed = (value != m_waveformVisible);
     m_waveformVisible = value;
     if (m_waveformVisible && !m_bpmActive) {
         setBPMActive(true);
@@ -354,6 +359,7 @@ void MainController::setWaveformVisible(bool value) {
         setBPMActive(false);
     }
     emit waveformVisibleChanged();
+    if (changed) emit presetChanged();
 }
 
 void MainController::onExit()
@@ -556,9 +562,9 @@ void MainController::loadPreset(const QString &constFileName, bool createIfNotEx
     emit m_silenceController->muteChanged();
 }
 
-void MainController::savePresetAs(const QString &constFileName, bool isAutosave)
+bool MainController::savePresetAs(const QString &constFileName, bool isAutosave)
 {
-	if (constFileName.isEmpty()) return;
+	if (constFileName.isEmpty()) return false;
 	// prepare the filename:
 	QString fileName(constFileName);
 	// fileName returned from FileDialog starts with "file:///"
@@ -603,19 +609,27 @@ void MainController::savePresetAs(const QString &constFileName, bool isAutosave)
     // save bpm mute
     settings.setValue("bpm/mute", m_bpmOSC.getBPMMute());
 
+	// write the file now to check if this is successful:
+	settings.sync();
+	if (settings.status() != QSettings::NoError) {
+		qWarning() << "Preset could not be saved:" << fileName;
+		return false;
+	}
+
 	if (!isAutosave) {
 		// this is now the loaded preset, update the preset name:
 		m_currentPresetFilename = fileName; emit presetNameChanged();
 		m_presetChangedButNotSaved = false; emit presetChangedButNotSavedChanged();
 	}
+	return true;
 }
 
-void MainController::saveCurrentPreset()
+bool MainController::saveCurrentPreset()
 {
 	if (m_currentPresetFilename.isEmpty()) {
-		openSavePresetAsDialog();
+		return openSavePresetAsDialog();
 	} else {
-		savePresetAs(m_currentPresetFilename);
+		return savePresetAs(m_currentPresetFilename);
 	}
 }
 
@@ -776,13 +790,13 @@ void MainController::enableOscLevelFeedback(bool value)
 	m_osc.sendMessage(QString("/s2l/out/level_feedback=").append(value ? "1" : "0"), true);
 }
 
-void MainController::openSavePresetAsDialog()
+bool MainController::openSavePresetAsDialog()
 {
 	// open QWidget based dialog and wait for result (blocking):
 	QString fileName = QFileDialog::getSaveFileName(0, tr("Save Preset As"),
 							   getPresetDirectory(),
 							   tr("Sound2Light Presets (*.s2l)"));
-	savePresetAs(fileName);
+	return savePresetAs(fileName);
 }
 
 void MainController::openLoadPresetDialog()

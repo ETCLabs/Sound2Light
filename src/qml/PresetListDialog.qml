@@ -112,8 +112,8 @@ Dialog {
 								modality: Qt.ApplicationModal
 								onAccepted: {
 									// Save Button:
-									controller.saveCurrentPreset()
-									controller.loadPreset(presetPath)
+									// only load the other preset if the changes were really saved:
+									if (controller.saveCurrentPreset()) controller.loadPreset(presetPath)
 									unsavedChangesDialog.close()
 								}
 								onDiscard: {

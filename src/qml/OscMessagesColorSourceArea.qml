@@ -73,6 +73,17 @@ Item {
 
 					// restore information in Component:
 					settingsArea.item.restoreFromMessages()
+
+					// if there are no messages, this trigger is inactive,
+					// and if the form can't represent the stored messages, they have to be shown as custom messages
+					// (otherwise they would be overwritten when clicking OK):
+					if (!currentMessage) {
+						currentIndex = model.indexOf("--- Inactive")
+						updateSettingsArea()
+					} else if (!Utils.messagesMatchTrigger(settingsArea.item.getMessages(), triggerController)) {
+						currentIndex = model.indexOf("Custom")
+						updateSettingsArea()
+					}
 				}
 				function updateSettingsArea() {
 					// This method loads the correct Settings Component
