@@ -38,3 +38,6 @@ build-*
 
 # CLion & IntelliJ IDE systems
 .idea
+
+# CMake build directory (see README)
+/build/
