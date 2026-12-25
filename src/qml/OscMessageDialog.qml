@@ -29,6 +29,9 @@ import "style"  // import all files in style dir
 Dialog {
 	id: dialog
 	title: "OSC Message"
+	// Qt disables all items of native macOS menus while a modal window is open,
+	// so nothing could be selected in the ComboBoxes of this dialog:
+	modality: Qt.platform.os == "osx" ? Qt.NonModal : Qt.WindowModal
 
 	property QtObject triggerController
 
