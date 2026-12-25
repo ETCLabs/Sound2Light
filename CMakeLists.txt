@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 
+# Supported Macs: Apple Silicon with macOS 26 or later (has to be set before project(), ignored on other systems)
+set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Architectures to build for on macOS")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum macOS version")
+
 project(Sound2Light VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -129,3 +133,51 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(${PROJECT_NAME} PRIVATE -Wall)
 endif()
 
+# ------------------------------ Packaging ------------------------------
+
+# The version is only defined in versionInfo.h:
+file(STRINGS src/versionInfo.h VERSION_LINE REGEX "VERSION_STRING")
+string(REGEX REPLACE ".*\"([0-9.]+)\".*" "\\1" APP_VERSION "${VERSION_LINE}")
+string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" APP_SHORT_VERSION "${APP_VERSION}")
+
+if(APPLE)
+    set(APP_ICON ${CMAKE_CURRENT_SOURCE_DIR}/src/images/icons/etcicon.icns)
+    target_sources(${PROJECT_NAME} PRIVATE ${APP_ICON})
+    set_source_files_properties(${APP_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in
+        MACOSX_BUNDLE_BUNDLE_NAME Sound2Light
+        MACOSX_BUNDLE_GUI_IDENTIFIER com.etcconnect.sound2light
+        MACOSX_BUNDLE_ICON_FILE etcicon.icns
+        MACOSX_BUNDLE_SHORT_VERSION_STRING ${APP_SHORT_VERSION}
+        MACOSX_BUNDLE_BUNDLE_VERSION ${APP_VERSION}
+    )
+    set(CODESIGN_IDENTITY "-" CACHE STRING "Identity used to sign the packaged app, \"-\" for an ad-hoc signature")
+    set(PACKAGED_TARGET $<TARGET_BUNDLE_DIR:${PROJECT_NAME}>)
+    set(PACKAGE_SCRIPT packaging/macos/Package.cmake)
+elseif(WIN32)
+    # use the app icon and don't open a console window:
+    target_sources(${PROJECT_NAME} PRIVATE packaging/windows/Sound2Light.rc)
+    set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
+    set(PACKAGED_TARGET $<TARGET_FILE:${PROJECT_NAME}>)
+    set(PACKAGE_SCRIPT packaging/windows/Package.cmake)
+endif()
+
+# "cmake --build <dir> --target package_app" creates a package that includes everything from Qt:
+if(PACKAGE_SCRIPT)
+    get_target_property(QMAKE_EXECUTABLE Qt5::qmake IMPORTED_LOCATION)
+    get_filename_component(QT_BIN_DIR ${QMAKE_EXECUTABLE} DIRECTORY)
+    add_custom_target(package_app
+        COMMAND ${CMAKE_COMMAND}
+            -DAPP=${PACKAGED_TARGET}
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/package
+            -DQT_BIN_DIR=${QT_BIN_DIR}
+            -DQML_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src/qml
+            -DVERSION=${APP_VERSION}
+            -DCODESIGN_IDENTITY=${CODESIGN_IDENTITY}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/${PACKAGE_SCRIPT}
+        DEPENDS ${PROJECT_NAME}
+        VERBATIM
+    )
+endif()

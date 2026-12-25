@@ -34,6 +34,7 @@
 #include <QDateTime>
 #include <QScreen>
 #include <QFileDialog>
+#include <QMessageBox>
 
 
 MainController::MainController(QQmlApplicationEngine* qmlEngine, QObject *parent)
@@ -744,12 +745,25 @@ void MainController::openDialog(const QString &qmlDialogFile, QString propertyNa
 	// create new dialog from QML file:
 	QQmlComponent* component = new QQmlComponent(m_qmlEngine, QUrl(qmlDialogFile));
 	QObject* dialog = component->beginCreate(m_qmlEngine->rootContext());
+	if (!dialog) {
+		// this happens i.e. if a QML module is missing in the installation:
+		showLoadingError(component->errorString());
+		delete component;
+		return;
+	}
 	if (!propertyName.isEmpty()) {
 		dialog->setProperty(propertyName.toLatin1(), propertyValue);
 	}
 	component->completeCreate();
 	QMetaObject::invokeMethod(dialog, "open");
 	m_dialogs[qmlDialogFile] = dialog;
+}
+
+void MainController::showLoadingError(const QString& details)
+{
+	qWarning() << "Could not load part of the user interface:" << details;
+	QMessageBox::critical(0, tr("Sound2Light"),
+						  tr("This window could not be loaded. The installation may be incomplete.") + "\n\n" + details);
 }
 
 void MainController::dialogIsClosed(QObject *dialog)

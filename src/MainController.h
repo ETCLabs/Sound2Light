@@ -346,6 +346,9 @@ public slots:
 	// opens a dialog from a QML file
 	void openDialog(const QString& qmlDialogFile, QString propertyName = "", QVariant propertyValue = QVariant());
 
+	// shows an error message if a part of the GUI could not be loaded
+	void showLoadingError(const QString& details);
+
 	// removes dialog from openend dialogs list
 	void dialogIsClosed(QObject* object);
 
