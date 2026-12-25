@@ -255,6 +255,11 @@ QByteArray OSCNetworkManager::popSlipFramedPacketFromStreamData(QByteArray& tcpD
 		}
 	}
 
+	// skip additional SLIP END characters, there is no message between them:
+	while (firstSlipEndPosition + 1 < tcpData.size() && tcpData[firstSlipEndPosition + 1] == SLIP_CHAR(SLIP_END)) {
+		++firstSlipEndPosition;
+	}
+
 	// find second SLIP END character:
 	int secondSlipEndPosition = -1;
 	for (int i=firstSlipEndPosition+1; i<tcpData.size(); ++i) {
@@ -279,10 +284,24 @@ QByteArray OSCNetworkManager::popSlipFramedPacketFromStreamData(QByteArray& tcpD
 	tcpData.remove(0, secondSlipEndPosition + 1);
 
 	// replace characters that have been escaped because of SLIP framing:
-	messageData.replace(SLIP_CHAR(SLIP_ESC) + SLIP_CHAR(SLIP_ESC_END), SLIP_CHAR(SLIP_END));
-	messageData.replace(SLIP_CHAR(SLIP_ESC) + SLIP_CHAR(SLIP_ESC_ESC), SLIP_CHAR(SLIP_ESC));
+	// (in a single pass, because a decoded character must not be decoded again)
+	QByteArray decodedData;
+	decodedData.reserve(messageData.size());
+	for (int i=0; i<messageData.size(); ++i) {
+		char character = messageData.at(i);
+		if (character == SLIP_CHAR(SLIP_ESC) && i + 1 < messageData.size()) {
+			if (messageData.at(i+1) == SLIP_CHAR(SLIP_ESC_END)) {
+				character = SLIP_CHAR(SLIP_END);
+				++i;
+			} else if (messageData.at(i+1) == SLIP_CHAR(SLIP_ESC_ESC)) {
+				// this is an escaped SLIP ESC, only skip the second character:
+				++i;
+			}
+		}
+		decodedData.append(character);
+	}
 
-	return messageData;
+	return decodedData;
 }
 
 void OSCNetworkManager::addToLog(QString text) const
